@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avian Insights | 濒危鸟类数据大屏</title>
+    <!-- 引入 ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;700&display=swap');
+        
+        :root {
+            --bg-color: #f4f7ff;
+            --accent-purple: #6c5dd3;
+            --glass-bg: rgba(255, 255, 255, 0.85);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#d1d5db 1px, transparent 1px);
+            background-size: 40px 40px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #1a1d1f;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.03);
+        }
+
+        .status-badge {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 800;
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body class="p-6">
+
+    <!-- 顶部导航 (保持不变) -->
+    <header class="flex justify-between items-center mb-6">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-[#6c5dd3] rounded-xl flex items-center justify-center text-white font-bold shadow-lg shadow-indigo-200">A</div>
+            <h1 class="text-xl font-bold tracking-tight">AVIAN <span class="text-[#6c5dd3]">ORION</span></h1>
+        </div>
+        <div class="flex gap-10 text-sm font-medium text-gray-500">
+            <a href="#" class="text-black border-b-2 border-[#6c5dd3] pb-1">Monitoring</a>
+            <a href="#" class="hover:text-black transition">Migration Map</a>
+            <a href="#" class="hover:text-black transition">Species Log</a>
+        </div>
+        <div class="flex items-center gap-4 text-right">
+            <div class="hidden sm:block">
+                <p class="text-[10px] text-gray-400 uppercase tracking-widest font-bold">System Status</p>
+                <p class="text-xs font-bold text-green-500 flex items-center gap-1 justify-end">
+                    <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> LIVE SYNC
+                </p>
+            </div>
+            <div class="w-10 h-10 rounded-full bg-white border-2 border-white shadow-sm overflow-hidden">
+                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=BirdGuardian" alt="avatar">
+            </div>
+        </div>
+    </header>
+
+    <!-- 主布局 -->
+    <main class="grid grid-cols-12 gap-6 h-[calc(100vh-120px)]">
+        
+        <!-- 左侧区域 (保持之前修改后的逻辑) -->
+        <div class="col-span-3 flex flex-col gap-6">
+            <div class="glass-card p-6 h-1/4 flex flex-col justify-between">
+                <div>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Endangered Species</p>
+                    <h2 class="text-4xl font-extrabold mt-1 tracking-tight">1,481</h2>
+                </div>
+                <div id="mini-chart" class="w-full h-12"></div>
+                <div class="flex justify-between items-center text-[9px] text-red-500 font-bold bg-red-50 p-2 rounded-lg">
+                    <span>RISK LEVEL: CRITICAL</span>
+                    <span>↑ 12.4%</span>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 flex-1 flex flex-col">
+                <div class="flex justify-between items-start mb-2">
+                    <h3 class="text-[10px] font-bold uppercase text-gray-400 tracking-widest">Live Bio-Acoustics</h3>
+                    <span class="text-[8px] bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded">AI SENSOR</span>
+                </div>
+                <div id="acoustic-chart" class="flex-1 w-full"></div>
+                <p class="text-[9px] text-gray-400 mt-2 italic">实时捕捉林间珍稀鸟鸣频次脉冲。</p>
+            </div>
+
+            <div class="glass-card p-6 h-[28%] flex flex-col">
+                <h3 class="text-[10px] font-bold uppercase text-gray-400 tracking-widest mb-2">Survival Index</h3>
+                <div id="gauge-chart" class="flex-1 w-full"></div>
+            </div>
+        </div>
+
+        <!-- 中间区域：扩充后的桑基图数据 -->
+        <div class="col-span-6 glass-card p-8 flex flex-col relative overflow-hidden">
+            <div>
+                <h2 class="text-2xl font-bold">Species Threat Matrix</h2>
+                <p class="text-sm text-gray-400">人为因素对不同鸟类群落及生存现状的影响流向</p>
+            </div>
+            <!-- 桑基图容器 -->
+            <div id="sankey-chart" class="flex-1 w-full mt-4"></div>
+            
+            <div class="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-gray-100">
+                <div class="text-center">
+                    <p class="text-[10px] text-gray-400 uppercase tracking-widest">Primary Threat</p>
+                    <p class="text-lg font-bold text-indigo-600">Agriculture</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-[10px] text-gray-400 uppercase tracking-widest">Habitat Depth</p>
+                    <p class="text-lg font-bold text-indigo-600">34% Coverage</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-[10px] text-gray-400 uppercase tracking-widest">Saved Species</p>
+                    <p class="text-lg font-bold text-indigo-600">12 (2025)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧区域 (保持不变) -->
+        <div class="col-span-3 flex flex-col gap-6">
+            <div class="glass-card p-6 flex-[1.6] flex flex-col">
+                <h3 class="text-sm font-bold mb-5 text-gray-400 uppercase tracking-widest">Priority Watchlist</h3>
+                <div class="space-y-3 overflow-y-auto flex-1 pr-2 custom-scroll">
+                    <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+                        <div class="text-xl">🦜</div>
+                        <div class="flex-1"><p class="text-xs font-bold">Spix's Macaw</p><p class="text-[9px] text-gray-400">Captive: 160</p></div>
+                        <span class="status-badge bg-red-100 text-red-600">CR</span>
+                    </div>
+                    <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+                        <div class="text-xl">🦅</div>
+                        <div class="flex-1"><p class="text-xs font-bold">Philippine Eagle</p><p class="text-[9px] text-gray-400">Pairs: < 400</p></div>
+                        <span class="status-badge bg-red-100 text-red-600">CR</span>
+                    </div>
+                    <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+                        <div class="text-xl">🦉</div>
+                        <div class="flex-1"><p class="text-xs font-bold">Kakapo</p><p class="text-[9px] text-gray-400">Total: 252</p></div>
+                        <span class="status-badge bg-orange-100 text-orange-600">EN</span>
+                    </div>
+                    <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+                        <div class="text-xl">🦅</div>
+                        <div class="flex-1"><p class="text-xs font-bold">CA Condor</p><p class="text-[9px] text-gray-400">Wild: 561</p></div>
+                        <span class="status-badge bg-red-100 text-red-600">CR</span>
+                    </div>
+                    <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+                        <div class="text-xl">🐦</div>
+                        <div class="flex-1"><p class="text-xs font-bold">Bali Myna</p><p class="text-[9px] text-gray-400">Wild: ~50</p></div>
+                        <span class="status-badge bg-red-100 text-red-600">CR</span>
+                    </div>
+                    <div class="flex items-center gap-3 p-2 bg-white/40 rounded-xl">
+                        <div class="text-xl">🦢</div>
+                        <div class="flex-1"><p class="text-xs font-bold">Siberian Crane</p><p class="text-[9px] text-gray-400">Pop: ~4000</p></div>
+                        <span class="status-badge bg-orange-100 text-orange-600">EN</span>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-card p-6 flex-1">
+                <h3 class="text-sm font-bold mb-3 uppercase tracking-widest text-gray-400">Conservation Focus</h3>
+                <div id="radar-chart" class="w-full h-full"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- 1. 左侧图表逻辑 ---
+        const acousticChart = echarts.init(document.getElementById('acoustic-chart'));
+        function generateRandomData() { return Array.from({length: 12}, () => Math.floor(Math.random() * 80 + 20)); }
+        acousticChart.setOption({
+            grid: { top: 10, bottom: 5, left: 0, right: 0 },
+            xAxis: { type: 'category', show: false },
+            yAxis: { type: 'value', show: false, max: 100 },
+            series: [{
+                data: generateRandomData(), type: 'bar', barWidth: '60%',
+                itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#6c5dd3' }, { offset: 1, color: '#a29bfe' }]), borderRadius: [4, 4, 0, 0] },
+                animationDurationUpdate: 300
+            }]
+        });
+        setInterval(() => { acousticChart.setOption({ series: [{ data: generateRandomData() }] }); }, 500);
+
+        const gaugeChart = echarts.init(document.getElementById('gauge-chart'));
+        gaugeChart.setOption({
+            series: [{
+                type: 'gauge', startAngle: 180, endAngle: 0, radius: '100%', center: ['50%', '80%'],
+                axisLine: { lineStyle: { width: 6, color: [[0.3, '#f87171'], [0.7, '#6c5dd3'], [1, '#4cc9f0']] } },
+                pointer: { width: 3, length: '60%' }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false },
+                detail: { offsetCenter: [0, '10%'], fontSize: 18, fontWeight: 'bold', formatter: '{value}%', color: '#1a1d1f' },
+                data: [{ value: 68.4 }]
+            }]
+        });
+
+        // --- 2. 中间扩充后的桑基图逻辑 ---
+        const sankeyChart = echarts.init(document.getElementById('sankey-chart'));
+        sankeyChart.setOption({
+            tooltip: { trigger: 'item', triggerOn: 'mousemove' },
+            series: [{
+                type: 'sankey', layout: 'none', emphasis: { focus: 'adjacency' },
+                nodeAlign: 'justify',
+                data: [
+                    // 威胁源 (Sources)
+                    { name: 'Agriculture' }, { name: 'Logging' }, { name: 'Poaching' },
+                    { name: 'Climate Change' }, { name: 'Invasive Species' }, { name: 'Pollution' },
+                    // 受影响种群 (Intermediate)
+                    { name: 'Parrots' }, { name: 'Raptors' }, { name: 'Seabirds' },
+                    { name: 'Songbirds' }, { name: 'Waterfowl' }, { name: 'Owls' },
+                    // 生存现状 (Status)
+                    { name: 'CR' }, { name: 'EN' }, { name: 'VU' }
+                ],
+                links: [
+                    // 威胁 -> 种群
+                    { source: 'Agriculture', target: 'Parrots', value: 35 },
+                    { source: 'Agriculture', target: 'Songbirds', value: 25 },
+                    { source: 'Logging', target: 'Parrots', value: 20 },
+                    { source: 'Logging', target: 'Owls', value: 15 },
+                    { source: 'Poaching', target: 'Raptors', value: 40 },
+                    { source: 'Poaching', target: 'Parrots', value: 15 },
+                    { source: 'Climate Change', target: 'Seabirds', value: 45 },
+                    { source: 'Climate Change', target: 'Waterfowl', value: 20 },
+                    { source: 'Invasive Species', target: 'Songbirds', value: 30 },
+                    { source: 'Invasive Species', target: 'Parrots', value: 10 },
+                    { source: 'Pollution', target: 'Seabirds', value: 25 },
+                    { source: 'Pollution', target: 'Raptors', value: 15 },
+                    // 种群 -> 状态
+                    { source: 'Parrots', target: 'CR', value: 50 },
+                    { source: 'Parrots', target: 'EN', value: 30 },
+                    { source: 'Raptors', target: 'CR', value: 20 },
+                    { source: 'Raptors', target: 'EN', value: 35 },
+                    { source: 'Seabirds', target: 'CR', value: 40 },
+                    { source: 'Seabirds', target: 'VU', value: 30 },
+                    { source: 'Songbirds', target: 'EN', value: 35 },
+                    { source: 'Songbirds', target: 'VU', value: 20 },
+                    { source: 'Waterfowl', target: 'VU', value: 20 },
+                    { source: 'Owls', target: 'EN', value: 15 }
+                ],
+                lineStyle: { color: 'gradient', curveness: 0.5, opacity: 0.25 },
+                label: { fontSize: 10, fontWeight: 'bold', color: '#4b5563' },
+                itemStyle: { borderWidth: 1, borderColor: '#fff' }
+            }]
+        });
+
+        // --- 3. 右侧及其他图表 ---
+        const miniChart = echarts.init(document.getElementById('mini-chart'));
+        miniChart.setOption({
+            grid: { top: 5, bottom: 5, left: 0, right: 0 },
+            xAxis: { show: false }, yAxis: { show: false },
+            series: [{ data: [30, 45, 32, 67, 45, 88, 76, 92], type: 'line', smooth: true, symbol: 'none', lineStyle: { color: '#6c5dd3', width: 2 }, areaStyle: { color: 'rgba(108,93,211,0.1)' } }]
+        });
+
+        const radarChart = echarts.init(document.getElementById('radar-chart'));
+        radarChart.setOption({
+            radar: {
+                indicator: [{ name: 'Nesting', max: 100 }, { name: 'Safety', max: 100 }, { name: 'Food', max: 100 }, { name: 'Invasive', max: 100 }, { name: 'Migration', max: 100 }],
+                shape: 'circle', splitNumber: 3, axisName: { color: '#9ca3af', fontSize: 8 }, splitLine: { lineStyle: { color: 'rgba(108, 93, 211, 0.1)' } }, splitArea: { show: false }
+            },
+            series: [{ type: 'radar', data: [{ value: [85, 75, 90, 60, 50], itemStyle: { color: '#6c5dd3' }, areaStyle: { color: 'rgba(108, 93, 211, 0.2)' }, symbol: 'none' }] }]
+        });
+
+        window.addEventListener('resize', () => { [miniChart, gaugeChart, sankeyChart, radarChart, acousticChart].forEach(c => c.resize()); });
+    </script>
+</body>
+</html>
